@@ -98,9 +98,16 @@ function CopyLinkButton({ url }: { url: string }) {
 
 export default function ProofPage() {
   const params = useParams<{ slug: string }>()
-  const { getAnalysisById, isReady } = useAuth()
+  const { getAnalysisById, isReady, user } = useAuth()
   const proof = getAnalysisById(params.slug) ?? (params.slug === DEMO_PROOF.id ? DEMO_PROOF : null)
   const shareUrl = typeof window !== "undefined" ? window.location.href : "https://proofengine.dev/proof/demo"
+  const hasAuthorContext = Boolean(proof?.description || proof?.portfolioUrl)
+  const contextBadges = [
+    user ? `Saved in ${user.handle}'s workspace` : null,
+    proof?.description ? "Author summary included" : null,
+    proof?.portfolioUrl ? "Portfolio context included" : null,
+    `${proof?.verifiedStack.length ?? 0} technologies detected`,
+  ].filter(Boolean) as string[]
 
   if (!isReady) {
     return (
@@ -147,9 +154,9 @@ export default function ProofPage() {
       <main className="mx-auto max-w-3xl px-6 pb-24 pt-24">
         {/* Breadcrumb */}
         <nav className="mb-8 flex items-center gap-2 text-xs text-muted-foreground" aria-label="Breadcrumb">
-          <a href="/" className="hover:text-foreground transition-colors">Home</a>
+          <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
           <span aria-hidden="true">/</span>
-          <a href="/dashboard" className="hover:text-foreground transition-colors">Dashboard</a>
+          <Link href="/dashboard" className="hover:text-foreground transition-colors">Dashboard</Link>
           <span aria-hidden="true">/</span>
           <span className="text-foreground font-mono">{proof.projectName}</span>
         </nav>
@@ -174,6 +181,16 @@ export default function ProofPage() {
               )}
               {/* Summary */}
               <p className="text-sm leading-relaxed text-muted-foreground">{proof.summary}</p>
+              <div className="flex flex-wrap gap-2">
+                {contextBadges.map((badge) => (
+                  <span
+                    key={badge}
+                    className="inline-flex items-center rounded-full border border-border/60 bg-surface-raised px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
+                  >
+                    {badge}
+                  </span>
+                ))}
+              </div>
               {/* Meta */}
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <a
@@ -219,6 +236,62 @@ export default function ProofPage() {
             ))}
           </div>
         </section>
+
+        {hasAuthorContext && (
+          <section className="mb-6 grid gap-4 sm:grid-cols-[1.35fr_0.95fr]" aria-label="Submission context">
+            <div className="rounded-xl border border-border/60 bg-surface p-5">
+              <div className="mb-3 flex items-center gap-2">
+                <span className="inline-flex items-center rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand">
+                  Author Context
+                </span>
+                <span className="text-xs text-muted-foreground">Included at submission time</span>
+              </div>
+              <div className="flex flex-col gap-3">
+                {proof.description && (
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Project framing</span>
+                    <p className="text-sm leading-relaxed text-foreground/90">{proof.description}</p>
+                  </div>
+                )}
+                {proof.role && (
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Stated role</span>
+                    <p className="text-sm text-foreground/90">{proof.role}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border/60 bg-surface p-5">
+              <h2 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Proof Inputs</h2>
+              <div className="flex flex-col gap-3 text-sm text-muted-foreground">
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Source repository</span>
+                  <span className="font-mono text-xs text-foreground/90">{proof.projectFullName}</span>
+                </div>
+                {proof.portfolioUrl && (
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Supporting link</span>
+                    <a
+                      href={proof.portfolioUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="truncate font-mono text-xs text-foreground/90 transition-colors hover:text-brand"
+                    >
+                      {proof.portfolioUrl}
+                    </a>
+                  </div>
+                )}
+                <div className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Report posture</span>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    This proof combines repository analysis with author-supplied context so reviewers can read both implementation signal and intent in one place.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Grid: stack + architecture */}
         <div className="mb-6 grid gap-4 sm:grid-cols-2">

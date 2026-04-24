@@ -1,12 +1,13 @@
 "use client"
 
+import { Suspense } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Footer } from "@/components/footer"
 import { Nav } from "@/components/nav"
 import { useAuth } from "@/components/auth/auth-provider"
 
-export default function SignInPage() {
+function SignInContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { isReady, user, signIn } = useAuth()
@@ -62,5 +63,13 @@ export default function SignInPage() {
       </main>
       <Footer />
     </div>
+  )
+}
+
+export default function SignInPage() {
+  return (
+    <Suspense>
+      <SignInContent />
+    </Suspense>
   )
 }
