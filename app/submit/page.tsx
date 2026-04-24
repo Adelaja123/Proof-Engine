@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/components/auth/auth-provider"
 import { Nav } from "@/components/nav"
@@ -38,6 +39,8 @@ export default function SubmitPage() {
   const [selectedStack, setSelectedStack] = useState<string[]>([])
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(false)
+  const repoValue = form.repoUrl.trim()
+  const canSubmit = repoValue.length > 0 && !loading
 
   function toggleStack(tech: string) {
     setSelectedStack((prev) =>
@@ -51,6 +54,12 @@ export default function SubmitPage() {
       errs.repoUrl = "Repository URL is required."
     } else if (!/^https:\/\/github\.com\/.+\/.+/.test(form.repoUrl.trim())) {
       errs.repoUrl = "Enter a valid GitHub repository URL (e.g. https://github.com/user/repo)."
+    }
+    if (form.portfolioUrl.trim() && !/^https?:\/\/.+/.test(form.portfolioUrl.trim())) {
+      errs.portfolioUrl = "Enter a valid URL including http:// or https://."
+    }
+    if (form.description.length > 300) {
+      errs.description = "Keep the project description within 300 characters."
     }
     return errs
   }
@@ -92,6 +101,35 @@ export default function SubmitPage() {
           <p className="text-xs text-muted-foreground">
             {user ? `Signed in as ${user.handle}. New analyses will appear in your dashboard.` : "You can start publicly. Sign in when you want your dashboard to feel personal."}
           </p>
+        </div>
+
+        <div className="mb-8 rounded-xl border border-border/60 bg-surface p-4">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold text-foreground">What will be used</span>
+            <span className="inline-flex items-center rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand">
+              Pre-analysis check
+            </span>
+          </div>
+          <div className="grid gap-3 text-xs text-muted-foreground sm:grid-cols-3">
+            <div className="rounded-lg border border-border/60 bg-surface-raised p-3">
+              <span className="mb-1 block font-semibold uppercase tracking-widest text-muted-foreground">Repository</span>
+              <p className="font-mono text-[11px] leading-relaxed text-foreground/90">
+                {repoValue || "No repository added yet"}
+              </p>
+            </div>
+            <div className="rounded-lg border border-border/60 bg-surface-raised p-3">
+              <span className="mb-1 block font-semibold uppercase tracking-widest text-muted-foreground">Context</span>
+              <p className="leading-relaxed text-foreground/90">
+                {form.description.trim() ? "Project summary included" : "No project summary added yet"}
+              </p>
+            </div>
+            <div className="rounded-lg border border-border/60 bg-surface-raised p-3">
+              <span className="mb-1 block font-semibold uppercase tracking-widest text-muted-foreground">Signal depth</span>
+              <p className="leading-relaxed text-foreground/90">
+                {selectedStack.length > 0 ? `${selectedStack.length} technologies selected` : "Tech stack can be inferred automatically"}
+              </p>
+            </div>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
@@ -173,10 +211,21 @@ export default function SubmitPage() {
               id="portfolioUrl"
               type="url"
               placeholder="https://yoursite.dev"
-              className="h-10 rounded-md border border-border bg-input px-3 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:border-brand/60 focus:outline-none focus:ring-1 focus:ring-brand/40 transition-colors"
+              className={cn(
+                "h-10 rounded-md border bg-input px-3 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:border-brand/60 focus:outline-none focus:ring-1 focus:ring-brand/40 transition-colors",
+                errors.portfolioUrl ? "border-destructive-foreground" : "border-border"
+              )}
               value={form.portfolioUrl}
-              onChange={(e) => setForm((f) => ({ ...f, portfolioUrl: e.target.value }))}
+              onChange={(e) => {
+                setForm((f) => ({ ...f, portfolioUrl: e.target.value }))
+                if (errors.portfolioUrl) setErrors((prev) => ({ ...prev, portfolioUrl: "" }))
+              }}
             />
+            {errors.portfolioUrl ? (
+              <p role="alert" className="text-xs text-destructive-foreground">{errors.portfolioUrl}</p>
+            ) : (
+              <p className="text-xs text-muted-foreground">Optional, but useful when you want to connect the repo to your broader body of work.</p>
+            )}
           </div>
 
           {/* Description */}
@@ -187,14 +236,28 @@ export default function SubmitPage() {
             <textarea
               id="description"
               rows={3}
+              maxLength={300}
               placeholder="What does this project do? What were you trying to solve?"
-              className="resize-none rounded-md border border-border bg-input px-3 py-2.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:border-brand/60 focus:outline-none focus:ring-1 focus:ring-brand/40 transition-colors"
+              className={cn(
+                "resize-none rounded-md border bg-input px-3 py-2.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:border-brand/60 focus:outline-none focus:ring-1 focus:ring-brand/40 transition-colors",
+                errors.description ? "border-destructive-foreground" : "border-border"
+              )}
               value={form.description}
-              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+              onChange={(e) => {
+                setForm((f) => ({ ...f, description: e.target.value }))
+                if (errors.description) setErrors((prev) => ({ ...prev, description: "" }))
+              }}
             />
-            <p className="text-xs text-muted-foreground">
-              {form.description.length} / 300 characters
-            </p>
+            <div className="flex items-center justify-between gap-3">
+              {errors.description ? (
+                <p role="alert" className="text-xs text-destructive-foreground">{errors.description}</p>
+              ) : (
+                <p className="text-xs text-muted-foreground">Short, specific framing helps the final proof read more credibly.</p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {form.description.length} / 300
+              </p>
+            </div>
           </div>
 
           {/* Tech stack chips */}
@@ -236,29 +299,48 @@ export default function SubmitPage() {
             <p className="text-xs leading-relaxed text-muted-foreground">
               Analysis takes under 60 seconds. Results are saved to a permanent link.
             </p>
-            <button
-              type="submit"
-              disabled={loading}
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-brand px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
-            >
-              {loading ? (
-                <>
-                  <svg className="animate-spin" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                    <circle cx="7" cy="7" r="5" stroke="currentColor" strokeWidth="1.5" strokeDasharray="25 8" />
-                  </svg>
-                  Starting analysis...
-                </>
-              ) : (
-                <>
-                  Analyze repository
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                    <path d="M2.5 7h9M8 3.5l3.5 3.5L8 10.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </>
+            <div className="flex flex-col items-end gap-2">
+              <button
+                type="submit"
+                disabled={!canSubmit}
+                className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-brand px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? (
+                  <>
+                    <svg className="animate-spin" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                      <circle cx="7" cy="7" r="5" stroke="currentColor" strokeWidth="1.5" strokeDasharray="25 8" />
+                    </svg>
+                    Starting analysis...
+                  </>
+                ) : (
+                  <>
+                    Analyze repository
+                    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                      <path d="M2.5 7h9M8 3.5l3.5 3.5L8 10.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </>
+                )}
+              </button>
+              {!canSubmit && !loading && (
+                <p className="text-xs text-muted-foreground">Add a valid public GitHub repository URL to continue.</p>
               )}
-            </button>
+            </div>
           </div>
         </form>
+
+        {!user && (
+          <div className="mt-8 rounded-xl border border-border/60 bg-surface p-4 text-sm text-muted-foreground">
+            <p className="leading-relaxed">
+              Want these analyses to stay attached to you?
+              {" "}
+              <Link href="/sign-in" className="text-foreground transition-colors hover:text-brand">
+                Sign in
+              </Link>
+              {" "}
+              before you run the next one.
+            </p>
+          </div>
+        )}
       </main>
       <Footer />
     </div>

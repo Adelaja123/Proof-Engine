@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState, Suspense } from "react"
+import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useAuth } from "@/components/auth/auth-provider"
 import { Nav } from "@/components/nav"
@@ -18,9 +19,10 @@ interface StepState {
 function AnalyzeContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { completePendingAnalysis } = useAuth()
+  const { completePendingAnalysis, pendingSubmission, user } = useAuth()
   const repoUrl = searchParams.get("repo") ?? "https://github.com/acdevs/hyperion-api"
   const repoShort = repoUrl.replace("https://github.com/", "")
+  const hasPendingSubmission = Boolean(pendingSubmission || searchParams.get("repo"))
 
   const [steps, setSteps] = useState<StepState[]>(
     ANALYSIS_STEPS.map((s, i) => ({ ...s, status: i === 0 ? "active" : "pending" }))
@@ -30,6 +32,14 @@ function AnalyzeContent() {
   const [done, setDone] = useState(false)
 
   useEffect(() => {
+    if (!hasPendingSubmission) {
+      setSteps(ANALYSIS_STEPS.map((s) => ({ ...s, status: "pending" })))
+    }
+  }, [hasPendingSubmission])
+
+  useEffect(() => {
+    if (!hasPendingSubmission) return
+
     let stepIdx = 0
     let elapsed = 0
     const totalTime = ANALYSIS_STEPS.reduce((a, s) => a + s.duration, 0)
@@ -75,7 +85,38 @@ function AnalyzeContent() {
 
     advance()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [hasPendingSubmission])
+
+  if (!hasPendingSubmission) {
+    return (
+      <div className="min-h-screen">
+        <Nav />
+        <main className="mx-auto flex max-w-2xl flex-col items-center px-6 pb-24 pt-28 text-center">
+          <div className="rounded-2xl border border-border/60 bg-surface p-8">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-brand">No active analysis</p>
+            <h1 className="mb-3 text-3xl font-semibold tracking-tight text-foreground">There is nothing to analyze yet</h1>
+            <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
+              Start from the repository submission flow so Proof Engine has the right project context before generating a proof page.
+            </p>
+            <div className="flex flex-col items-center gap-3 sm:flex-row">
+              <Link
+                href="/submit"
+                className="inline-flex h-10 items-center rounded-md bg-brand px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                Submit a repository
+              </Link>
+              <Link
+                href="/dashboard"
+                className="inline-flex h-10 items-center rounded-md border border-border px-5 text-sm font-medium text-muted-foreground transition-colors hover:border-brand/40 hover:text-foreground"
+              >
+                Go to dashboard
+              </Link>
+            </div>
+          </div>
+        </main>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen">
@@ -121,6 +162,9 @@ function AnalyzeContent() {
             {done ? "Analysis complete" : "Analyzing repository"}
           </h1>
           <p className="font-mono text-xs text-muted-foreground">{repoShort}</p>
+          <p className="text-xs text-muted-foreground">
+            {user ? `Saving this result to ${user.handle}'s workspace.` : "This proof will still be generated even if you are not signed in."}
+          </p>
         </div>
 
         {/* Steps list */}
