@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { useAuth } from "@/components/auth/auth-provider"
 import { Nav } from "@/components/nav"
 import { Footer } from "@/components/footer"
 import { cn } from "@/lib/utils"
@@ -26,6 +27,7 @@ const ROLE_OPTIONS = [
 
 export default function SubmitPage() {
   const router = useRouter()
+  const { savePendingSubmission, user } = useAuth()
   const [form, setForm] = useState({
     repoUrl: "",
     projectName: "",
@@ -61,8 +63,19 @@ export default function SubmitPage() {
       return
     }
     setLoading(true)
-    // Navigate to analysis page with query params
-    const params = new URLSearchParams({ repo: form.repoUrl, name: form.projectName })
+    savePendingSubmission({
+      repoUrl: form.repoUrl.trim(),
+      projectName: form.projectName.trim(),
+      portfolioUrl: form.portfolioUrl.trim(),
+      description: form.description.trim().slice(0, 300),
+      role: form.role,
+      selectedStack,
+    })
+    const params = new URLSearchParams({
+      repo: form.repoUrl.trim(),
+      name: form.projectName.trim(),
+      role: form.role,
+    })
     router.push(`/analyze?${params.toString()}`)
   }
 
@@ -75,6 +88,9 @@ export default function SubmitPage() {
           <h1 className="text-3xl font-semibold tracking-tight text-foreground">Analyze a repository</h1>
           <p className="text-sm leading-relaxed text-muted-foreground">
             Provide a GitHub repository URL and optionally add context. The more you add, the richer the proof.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {user ? `Signed in as ${user.handle}. New analyses will appear in your dashboard.` : "You can start publicly. Sign in when you want your dashboard to feel personal."}
           </p>
         </div>
 

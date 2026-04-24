@@ -2,6 +2,7 @@
 
 import { useEffect, useState, Suspense } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
+import { useAuth } from "@/components/auth/auth-provider"
 import { Nav } from "@/components/nav"
 import { ANALYSIS_STEPS } from "@/lib/mock-data"
 import { cn } from "@/lib/utils"
@@ -17,6 +18,7 @@ interface StepState {
 function AnalyzeContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const { completePendingAnalysis } = useAuth()
   const repoUrl = searchParams.get("repo") ?? "https://github.com/acdevs/hyperion-api"
   const repoShort = repoUrl.replace("https://github.com/", "")
 
@@ -37,7 +39,8 @@ function AnalyzeContent() {
         setDone(true)
         setProgress(100)
         setTimeout(() => {
-          router.push("/proof/demo")
+          const proof = completePendingAnalysis()
+          router.push(`/proof/${proof.id}`)
         }, 1200)
         return
       }

@@ -1,6 +1,9 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
+import { useParams } from "next/navigation"
+import { useAuth } from "@/components/auth/auth-provider"
 import { Nav } from "@/components/nav"
 import { Footer } from "@/components/footer"
 import { DEMO_PROOF } from "@/lib/mock-data"
@@ -94,8 +97,49 @@ function CopyLinkButton({ url }: { url: string }) {
 }
 
 export default function ProofPage() {
-  const proof = DEMO_PROOF
+  const params = useParams<{ slug: string }>()
+  const { getAnalysisById, isReady } = useAuth()
+  const proof = getAnalysisById(params.slug) ?? (params.slug === DEMO_PROOF.id ? DEMO_PROOF : null)
   const shareUrl = typeof window !== "undefined" ? window.location.href : "https://proofengine.dev/proof/demo"
+
+  if (!isReady) {
+    return (
+      <div className="min-h-screen">
+        <Nav />
+        <main className="mx-auto flex max-w-3xl items-center justify-center px-6 pb-24 pt-24">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <div className="h-9 w-9 animate-spin rounded-full border-2 border-border border-t-brand" aria-hidden="true" />
+            <p className="text-sm text-muted-foreground">Loading proof...</p>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    )
+  }
+
+  if (!proof) {
+    return (
+      <div className="min-h-screen">
+        <Nav />
+        <main className="mx-auto flex max-w-2xl flex-col items-center px-6 pb-24 pt-28 text-center">
+          <div className="rounded-2xl border border-border/60 bg-surface p-8">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-brand">Proof not found</p>
+            <h1 className="mb-3 text-3xl font-semibold tracking-tight text-foreground">This proof page does not exist yet</h1>
+            <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
+              Start a new analysis to generate a saved proof page for this repository.
+            </p>
+            <Link
+              href="/submit"
+              className="inline-flex h-10 items-center rounded-md bg-brand px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+            >
+              Analyze a repository
+            </Link>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen">
