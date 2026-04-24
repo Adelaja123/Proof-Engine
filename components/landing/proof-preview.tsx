@@ -1,6 +1,12 @@
 import Link from "next/link"
 import { DEMO_PROOF } from "@/lib/mock-data"
 
+const PREVIEW_BADGES = [
+  "Author summary included",
+  "Portfolio context included",
+  `${DEMO_PROOF.verifiedStack.length} technologies detected`,
+]
+
 export function ProofPreview() {
   const proof = DEMO_PROOF
   return (
@@ -28,6 +34,16 @@ export function ProofPreview() {
                 </span>
               </div>
               <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">{proof.summary}</p>
+              <div className="flex flex-wrap gap-2">
+                {PREVIEW_BADGES.map((badge) => (
+                  <span
+                    key={badge}
+                    className="inline-flex items-center rounded-full border border-border/60 bg-surface-raised px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
+                  >
+                    {badge}
+                  </span>
+                ))}
+              </div>
             </div>
             <div className="flex shrink-0 flex-col items-center gap-1.5">
               <div className="relative flex h-20 w-20 items-center justify-center">
@@ -88,8 +104,10 @@ export function ProofPreview() {
           </div>
 
           {/* CTA footer */}
-          <div className="flex items-center justify-between border-t border-border/60 px-6 py-4">
-            <span className="text-xs text-muted-foreground">This is a live demo. Your proof will reflect your actual code.</span>
+          <div className="flex flex-col gap-3 border-t border-border/60 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-xs text-muted-foreground">
+              This is a live demo. Your proof page will reflect your own repository, context, and credibility signals.
+            </span>
             <Link
               href="/proof/demo"
               className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-brand/40 hover:text-foreground"

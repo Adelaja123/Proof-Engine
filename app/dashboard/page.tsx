@@ -35,10 +35,15 @@ export default function DashboardPage() {
       <AuthGuard>
         <main className="mx-auto max-w-4xl px-6 pb-24 pt-24">
           {/* Header */}
-          <div className="mb-8 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-col gap-1">
-              <h1 className="text-2xl font-semibold tracking-tight text-foreground">Dashboard</h1>
-              <p className="text-sm text-muted-foreground">Your analyzed repositories and proof links.</p>
+          <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">Dashboard</h1>
+                <span className="inline-flex items-center rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand">
+                  {user?.plan ?? "Free"}
+                </span>
+              </div>
+              <p className="text-sm text-muted-foreground">Your analyzed repositories, proof links, and account signal in one place.</p>
             </div>
             <Link
               href="/submit"
@@ -65,55 +70,72 @@ export default function DashboardPage() {
           <section aria-label="Recent analyses">
             <h2 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Recent analyses</h2>
             <div className="overflow-hidden rounded-xl border border-border/60 bg-surface">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-border/60">
-                    <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground">Project</th>
-                    <th className="hidden px-5 py-3 text-left text-xs font-semibold text-muted-foreground sm:table-cell">Stack</th>
-                    <th className="px-5 py-3 text-center text-xs font-semibold text-muted-foreground">Score</th>
-                    <th className="hidden px-5 py-3 text-left text-xs font-semibold text-muted-foreground md:table-cell">Analyzed</th>
-                    <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
-                  {analyses.map((analysis) => (
-                    <tr key={analysis.id} className="transition-colors hover:bg-surface-raised">
-                      <td className="px-5 py-4">
-                        <div className="flex flex-col gap-0.5">
-                          <span className="text-sm font-semibold text-foreground">{analysis.projectName}</span>
-                          <span className="font-mono text-xs text-muted-foreground">{analysis.projectFullName}</span>
-                        </div>
-                      </td>
-                      <td className="hidden px-5 py-4 sm:table-cell">
-                        <div className="flex flex-wrap gap-1">
-                          {analysis.verifiedStack.slice(0, 2).map((t) => (
-                            <span key={t.name} className="inline-flex items-center rounded border border-border/60 bg-secondary px-1.5 py-0.5 text-xs text-secondary-foreground">
-                              {t.name}
-                            </span>
-                          ))}
-                          {analysis.verifiedStack.length > 2 && (
-                            <span className="text-xs text-muted-foreground">+{analysis.verifiedStack.length - 2}</span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-5 py-4 text-center">
-                        <ScoreBadge score={analysis.credibilityScore} />
-                      </td>
-                      <td className="hidden px-5 py-4 text-xs text-muted-foreground md:table-cell">
-                        {new Date(analysis.analyzedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                      </td>
-                      <td className="px-5 py-4 text-right">
-                        <Link
-                          href={`/proof/${analysis.id}`}
-                          className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-brand/40 hover:text-foreground"
-                        >
-                          View proof
-                        </Link>
-                      </td>
+              {analyses.length > 0 ? (
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-border/60">
+                      <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground">Project</th>
+                      <th className="hidden px-5 py-3 text-left text-xs font-semibold text-muted-foreground sm:table-cell">Stack</th>
+                      <th className="px-5 py-3 text-center text-xs font-semibold text-muted-foreground">Score</th>
+                      <th className="hidden px-5 py-3 text-left text-xs font-semibold text-muted-foreground md:table-cell">Analyzed</th>
+                      <th className="px-5 py-3 text-right text-xs font-semibold text-muted-foreground">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-border/60">
+                    {analyses.map((analysis) => (
+                      <tr key={analysis.id} className="transition-colors hover:bg-surface-raised">
+                        <td className="px-5 py-4">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-sm font-semibold text-foreground">{analysis.projectName}</span>
+                            <span className="font-mono text-xs text-muted-foreground">{analysis.projectFullName}</span>
+                          </div>
+                        </td>
+                        <td className="hidden px-5 py-4 sm:table-cell">
+                          <div className="flex flex-wrap gap-1">
+                            {analysis.verifiedStack.slice(0, 2).map((t) => (
+                              <span key={t.name} className="inline-flex items-center rounded border border-border/60 bg-secondary px-1.5 py-0.5 text-xs text-secondary-foreground">
+                                {t.name}
+                              </span>
+                            ))}
+                            {analysis.verifiedStack.length > 2 && (
+                              <span className="text-xs text-muted-foreground">+{analysis.verifiedStack.length - 2}</span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-5 py-4 text-center">
+                          <ScoreBadge score={analysis.credibilityScore} />
+                        </td>
+                        <td className="hidden px-5 py-4 text-xs text-muted-foreground md:table-cell">
+                          {new Date(analysis.analyzedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                        </td>
+                        <td className="px-5 py-4 text-right">
+                          <Link
+                            href={`/proof/${analysis.id}`}
+                            className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:border-brand/40 hover:text-foreground"
+                          >
+                            View proof
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+                  <span className="inline-flex items-center rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand">
+                    Workspace empty
+                  </span>
+                  <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
+                    Run your first repository analysis to populate this workspace with proof pages, scores, and shareable links.
+                  </p>
+                  <Link
+                    href="/submit"
+                    className="inline-flex h-9 items-center rounded-md bg-brand px-4 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                  >
+                    Start first analysis
+                  </Link>
+                </div>
+              )}
             </div>
           </section>
 
